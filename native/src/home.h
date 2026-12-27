@@ -398,6 +398,7 @@ typedef struct {
     int moving;
     float scroll, scroll_v; /* grid y offset */
     float scrolled;              /* 0 at the top row, 1 below it */
+    int grid_pointer_hold, grid_pointer_focus, grid_pointer_anchor; /* hover focus, independent of the scroll target */
     int shelf_cur;               /* the item whose Top Shelf it is */
     /* The Top Shelf shows a page: an app's own (its name), or one of its carousel's titles
      * (rail -1: the app's own; -2: none, its carousel left). The next page waits until its
@@ -485,7 +486,7 @@ typedef struct {
     Uint32 setup_since; /* since when the service is looked for (or waited for to restart), 0: it isn't */
     int onboarded, welcome;  /* the welcome steps are done (/api/status), and the one on show (WELCOME_*) */
     int columns, large_text, high_contrast, strong_focus, show_names;
-    int hold_ms, slow_repeat, pointer_speed, pointer_off, hide_hints, spoken, preset;
+    int hold_ms, slow_repeat, pointer_speed, pointer_off, scroll_on_hover_off, hide_hints, spoken, preset;
     int access_pending, welcome_access, preview_look, trial_welcome, home_trial_available;
     char design_request[40], trial_id[96];
     Uint32 trial_end, speak_due;
@@ -595,6 +596,14 @@ typedef struct {
 } State;
 
 extern State S;
+
+/* The grid's viewport follows the last deliberate navigation, not a pointer hover when disabled. */
+static inline int grid_scroll_focus(void)
+{
+    return S.scroll_on_hover_off && S.grid_pointer_hold && !S.moving &&
+           S.focus == S.grid_pointer_focus && S.grid_pointer_anchor >= 0 && S.grid_pointer_anchor < S.nitems
+           ? S.grid_pointer_anchor : S.focus;
+}
 
 static const char *const SRC_ID[SRC_COUNT] = { "", "stremio", "jellyfin", "plex", "emby" };
 static const char *const SRC_NAME[SRC_COUNT] = { "", "Stremio", "Jellyfin", "Plex", "Emby" };

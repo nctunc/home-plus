@@ -325,6 +325,40 @@ int main(void)
         check(S.focus == 1 && S.scroll == 0 && S.scrolled == 0, "Up preserves the column and restores the Top Shelf");
         S.reduce_motion = 0;
     }
+    /* Pointer focus may change while the grid stays on the last deliberately chosen row. */
+    memset(&S, 0, sizeof S);
+    S.nitems = 3 * COLS;
+    S.reduce_motion = 1;
+    S.scroll_on_hover_off = 1;
+    int hover_anim = 0;
+    int hover_x = LEFT + GRID_W / 2;
+    int next_y = grid_y(COLS) + 5;
+    check(next_y < H && pointer_at(hover_x, next_y, 1) && S.focus == COLS,
+          "hovering the visible edge of a lower row still selects its tile");
+    grid_scroll_tick(0, &hover_anim);
+    check(S.scroll == 0 && S.scrolled == 0, "hover does not scroll to the lower row");
+    keys_take_over();
+    grid_scroll_tick(0, &hover_anim);
+    check(S.scroll == 0, "cursor timeout does not scroll the grid");
+    check(pointer_at(hover_x, next_y, 1) && S.focus == COLS, "lower-row tile remains clickable");
+    move_focus(0, 1); /* the wheel and the arrows both use move_focus */
+    grid_scroll_tick(0, &hover_anim);
+    check(S.focus == COLS && S.scroll < 0 && S.scrolled == 1, "Down scrolls only one row, not past the hovered row");
+    float hover_scroll = S.scroll;
+    int top_y = grid_y(0) + GRID_H / 2;
+    check(pointer_at(hover_x, top_y, 1) && S.focus == 0, "a tile above remains a pointer target");
+    grid_scroll_tick(0, &hover_anim);
+    check(S.scroll == hover_scroll, "hover does not scroll back up either");
+    move_focus(0, -1);
+    grid_scroll_tick(0, &hover_anim);
+    check(S.focus == 0 && S.scroll == 0, "Up deliberately scrolls home");
+    S.scroll_on_hover_off = 0;
+    check(pointer_at(hover_x, next_y, 1), "pointer still selects with default scrolling enabled");
+    grid_scroll_tick(0, &hover_anim);
+    check(S.scroll < 0 && S.scrolled == 1, "default hover scrolling is unchanged");
+    move_focus(0, -1);
+    grid_scroll_tick(0, &hover_anim);
+
     has_titles = 1;
     move_focus(0, -1);
     check(S.zone == ZONE_RAIL, "Up enters an active carousel before the clock");

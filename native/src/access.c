@@ -9,7 +9,7 @@ static const char *const names[] = { TN("Standard"), TN("Easy to Read"), TN("Cal
 
 const char *preset_name(int i) { return T(names[i >= 0 && i <= 4 ? i : 0]); }
 
-enum { SIZE, CONTRAST, OPAQUE, NAMES, COUNT, FOCUS, MOTION, ROTATION, HOLD, REPEAT, SPEED, POINTER, SOUND, SPEECH, HINTS };
+enum { SIZE, CONTRAST, OPAQUE, NAMES, COUNT, FOCUS, MOTION, ROTATION, HOLD, REPEAT, SPEED, POINTER, SOUND, SPEECH, HINTS, HOVER_SCROLL };
 
 static int yes(cJSON *o, const char *key) { return cJSON_IsTrue(cJSON_GetObjectItem(o, key)); }
 
@@ -21,6 +21,7 @@ void access_read(cJSON *o)
     int hold = (int)jnum(o, "holdMs"), speed = (int)jnum(o, "pointerSpeed");
     int names = yes(o, "showNames");
     if (COLS != cols || S.large_text != size || S.show_names != names) {
+        S.grid_pointer_hold = 0;
         for (int i = 0; i < S.napps; i++) {
             tex_free(&S.apps[i].label);
             if (S.large_text != size) tex_free(&S.apps[i].big);
@@ -38,6 +39,8 @@ void access_read(cJSON *o)
     S.slow_repeat = yes(o, "slowRepeat");
     S.pointer_speed = speed == -1 || speed == 1 ? speed : 0;
     S.pointer_off = yes(o, "pointerOff");
+    S.scroll_on_hover_off = cJSON_IsFalse(cJSON_GetObjectItem(o, "scrollOnHover"));
+    if (!S.scroll_on_hover_off) S.grid_pointer_hold = 0;
     S.hide_hints = yes(o, "hideHints");
     S.spoken = yes(o, "spoken");
     S.preset = 0;
@@ -84,6 +87,7 @@ void access_page(int page, int index)
         toggle(T("Slow button repeat"), S.slow_repeat, REPEAT);
         option(T("Pointer sensitivity"), S.pointer_speed < 0 ? T("Low") : S.pointer_speed ? T("High") : T("Standard"), SPEED);
         toggle(T("Use pointer"), !S.pointer_off, POINTER);
+        toggle(T("Scroll on hover"), !S.scroll_on_hover_off, HOVER_SCROLL);
         break;
     case PAGE_AUDIO:
         sheet_body(T("Spoken guidance uses the TV’s Audio Guidance setting."));
@@ -127,6 +131,7 @@ void access_change(Action act, int arg, int dir)
         cJSON_AddNumberToObject(o, "holdMs", nav ? 1000 : LONG_PRESS_MS);
         cJSON_AddNumberToObject(o, "pointerSpeed", nav ? -1 : 0);
         cJSON_AddBoolToObject(o, "pointerOff", 0);
+        cJSON_AddBoolToObject(o, "scrollOnHover", 1);
         cJSON_AddBoolToObject(o, "hideHints", 0);
     } else switch (arg) {
     case SIZE: cJSON_AddNumberToObject(o, "largeText", (S.large_text + (back ? 2 : 1)) % 3); break;
@@ -149,6 +154,7 @@ void access_change(Action act, int arg, int dir)
     case ROTATION: cJSON_AddBoolToObject(o, "shelfTurns", S.shelf_still); break;
     case REPEAT: cJSON_AddBoolToObject(o, "slowRepeat", !S.slow_repeat); break;
     case POINTER: cJSON_AddBoolToObject(o, "pointerOff", !S.pointer_off); break;
+    case HOVER_SCROLL: cJSON_AddBoolToObject(o, "scrollOnHover", S.scroll_on_hover_off); break;
     case SOUND: cJSON_AddBoolToObject(o, "sounds", S.sounds_off); break;
     case SPEECH: cJSON_AddBoolToObject(o, "spoken", !S.spoken); break;
     case HINTS: cJSON_AddBoolToObject(o, "hideHints", !S.hide_hints); break;

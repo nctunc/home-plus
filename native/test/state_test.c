@@ -465,6 +465,7 @@ static void test_access_preferences(void)
     access_read(prefs);
     cJSON_Delete(prefs);
     check(!S.large_text && COLS == 6 && HOLD_MS == LONG_PRESS_MS && !S.pointer_speed, "unknown preferences restore safe defaults");
+    check(!S.scroll_on_hover_off, "missing hover scroll preference keeps the original behaviour");
     /* Re-reading an identical or partial preference object must not drop cached app labels. */
     S.apps[0].label = r_tex(NULL, 110, 32);
     S.apps[0].big = r_tex(NULL, 220, 64);
@@ -486,6 +487,7 @@ static void test_access_actions(void)
           "Easy to Read saves the previewed preference set");
     check(cJSON_IsFalse(cJSON_GetObjectItem(o, "pointerOff")) && cJSON_IsFalse(cJSON_GetObjectItem(o, "hideHints")),
           "preset resets pointerOff and hideHints back to visible defaults");
+    check(cJSON_IsTrue(cJSON_GetObjectItem(o, "scrollOnHover")), "preset restores default hover scrolling");
     check(!cJSON_GetObjectItem(o, "spoken") && !cJSON_GetObjectItem(o, "iconLook"), "preset preserves speech and tile appearance");
     cJSON_Delete(o);
     access_change(ACT_PRESET, 2, 1);
@@ -537,6 +539,22 @@ static void test_access_actions(void)
     o = cJSON_Parse(posted);
     check(o && cJSON_IsTrue(cJSON_GetObjectItem(o, "pointerOff")), "Use pointer toggles to pointerOff: true");
     cJSON_Delete(o);
+    S.access_pending = 0;
+    S.scroll_on_hover_off = 0;
+    access_change(ACT_ACCESS_STEP, 15, 1); /* HOVER_SCROLL: On -> Off */
+    o = cJSON_Parse(posted);
+    check(o && cJSON_IsFalse(cJSON_GetObjectItem(o, "scrollOnHover")), "Scroll on hover can be switched off");
+    access_read(o);
+    cJSON_Delete(o);
+    check(S.scroll_on_hover_off && !S.pointer_off, "disabling hover scrolling leaves the pointer enabled");
+    S.access_pending = 0;
+    S.grid_pointer_hold = 1;
+    access_change(ACT_ACCESS_STEP, 15, 1);
+    o = cJSON_Parse(posted);
+    check(o && cJSON_IsTrue(cJSON_GetObjectItem(o, "scrollOnHover")), "Scroll on hover can be switched back on");
+    access_read(o);
+    cJSON_Delete(o);
+    check(!S.scroll_on_hover_off && !S.grid_pointer_hold, "enabling hover scrolling clears the held viewport");
     S.access_pending = 0;
     S.sounds_off = 0;
     access_change(ACT_ACCESS_STEP, 12, 1); /* SOUND: On -> Off (sounds: false) */
