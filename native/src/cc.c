@@ -768,7 +768,7 @@ void settings_key(void)
     }
     if (S.zone != ZONE_TOP) {
         /* below the first row the home screen has scrolled the clock away: the focus can't be left on it */
-        S.cc.from_row = S.zone == ZONE_GRID && S.focus >= COLS;
+        S.cc.from_row = S.zone == ZONE_GRID && grid_scroll_focus() >= COLS;
         enter_top(S.focus % COLS);
     }
     cc_open();

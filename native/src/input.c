@@ -43,7 +43,9 @@ float grid_y(int i)
 
 void grid_scroll_tick(float dt, int *anim)
 {
-    int row = S.focus / COLS;
+    if (!S.scroll_on_hover_off || S.moving || S.focus != S.grid_pointer_focus || S.grid_pointer_anchor >= S.nitems)
+        S.grid_pointer_hold = 0;
+    int row = grid_scroll_focus() / COLS;
     float target = 0;
     if (row > 0) {
         /* Bring the dock up with the grid, then scroll farther only to fit the focused row and its label. */
@@ -175,6 +177,16 @@ static void activate(void)
 
 void move_focus(int dx, int dy)
 {
+    /* A wheel step or vertical arrow moves one row from the displayed row, even if the pointer
+     * is over a partly visible neighbouring row. Keep its column and the normal short-row clamp. */
+    if (dy && S.zone == ZONE_GRID && S.nitems > 0) {
+        int row = grid_scroll_focus() / COLS;
+        if (row != S.focus / COLS) {
+            int i = row * COLS + S.focus % COLS;
+            S.focus = i < S.nitems ? i : S.nitems - 1;
+        }
+    }
+    S.grid_pointer_hold = 0;
     if (S.zone == ZONE_TOP) {
         if (dx) S.top_index = dx > 0 ? TOP_ACCOUNTS : TOP_SETTINGS;
         if (dy > 0) { /* down: back to the app it came from */
@@ -472,6 +484,7 @@ void on_key_down(SDL_KeyboardEvent *e)
         break;
     default:
         if (is_back(k)) {
+            S.grid_pointer_hold = 0;
             if (S.zone != ZONE_GRID) S.zone = ZONE_GRID;
             else if (S.moving) { S.moving = 0; save_layout(); }
             else if (S.focus) S.focus = 0;
@@ -620,6 +633,11 @@ int pointer_at(int mx, int my, int apply)
     int h = hit_item(mx, my);
     if (h < 0) return 0;
     if (apply) {
+        if (S.scroll_on_hover_off) {
+            S.grid_pointer_anchor = grid_scroll_focus();
+            S.grid_pointer_focus = h;
+            S.grid_pointer_hold = 1;
+        }
         S.focus = h;
         S.zone = ZONE_GRID;
         /* the light comes from where the pointer is, relative to the tile */

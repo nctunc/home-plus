@@ -20,7 +20,7 @@ int wall_for(const App *a)
  * Not with High Contrast: its rows stay on their plain dark background. */
 static int grid_wall_wanted(void)
 {
-    return S.focus >= COLS && !S.high_contrast && S.wall_path[0] && S.wall_state != 3;
+    return grid_scroll_focus() >= COLS && !S.high_contrast && S.wall_path[0] && S.wall_state != 3;
 }
 
 /* The wallpaper is wanted: by a page of the Top Shelf's, or behind the apps below the first row. So it's loaded
